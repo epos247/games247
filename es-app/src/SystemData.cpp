@@ -1114,6 +1114,7 @@ bool SystemData::loadConfig()
             // the label attribute needs to be set on all entries as it's a requirement for the
             // alternative emulator logic.
             std::vector<std::pair<std::string, std::string>> commands;
+            std::vector<std::pair<std::vector<std::string>, std::string>> extensionCommands;
             for (pugi::xml_node entry {system.child("command")}; entry;
                  entry = entry.next_sibling("command")) {
                 if (!entry.attribute("label")) {
@@ -1156,6 +1157,11 @@ bool SystemData::loadConfig()
                 if (!duplicateLabel) {
                     commands.emplace_back(
                         std::make_pair(entry.text().get(), entry.attribute("label").as_string()));
+                    // games247: a command for certain file types only.
+                    const std::vector<std::string> commandExtensions {
+                        readList(Utils::String::toLower(entry.attribute("extensions").as_string()))};
+                    if (!commandExtensions.empty())
+                        extensionCommands.emplace_back(commandExtensions, entry.text().get());
                 }
             }
 
@@ -1226,6 +1232,7 @@ bool SystemData::loadConfig()
             envData->mStartPath = path;
             envData->mSearchExtensions = extensions;
             envData->mLaunchCommands = commands;
+            envData->mExtensionCommands = extensionCommands;
             envData->mPlatformIds = platformIds;
 
             SystemData* newSys {new SystemData(name, fullname, sortName, envData, themeFolder)};

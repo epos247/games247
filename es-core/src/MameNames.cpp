@@ -155,3 +155,38 @@ MameNames::MameNames()
         }
     }
 }
+
+std::string MameNames::getSoftwareName(const std::string& system, const std::string& setName)
+{
+    if (!mSoftwareNamesLoaded) {
+        mSoftwareNamesLoaded = true;
+        const std::string xmlpath {
+            ResourceManager::getInstance().getResourcePath(":/MAME/mamesoftware.xml")};
+        if (Utils::FileSystem::exists(xmlpath)) {
+            pugi::xml_document doc;
+#if defined(_WIN64)
+            const pugi::xml_parse_result result {
+                doc.load_file(Utils::String::stringToWideString(xmlpath).c_str())};
+#else
+            const pugi::xml_parse_result result {doc.load_file(xmlpath.c_str())};
+#endif
+            if (!result) {
+                LOG(LogError) << "Error parsing MAME software names file \"" << xmlpath
+                              << "\": " << result.description();
+            }
+            else {
+                for (const pugi::xml_node& systemNode :
+                     doc.child("mamesoftware").children("system")) {
+                    auto& names = mSoftwareNames[systemNode.attribute("name").as_string()];
+                    for (const pugi::xml_node& gameNode : systemNode.children("game"))
+                        names[gameNode.attribute("name").as_string()] = gameNode.text().get();
+                }
+            }
+        }
+    }
+    const auto systemIt = mSoftwareNames.find(system);
+    if (systemIt == mSoftwareNames.cend())
+        return "";
+    const auto nameIt = systemIt->second.find(Utils::String::toLower(setName));
+    return nameIt == systemIt->second.cend() ? "" : nameIt->second;
+}

@@ -7,6 +7,12 @@ description.
 Add a `## <version>` section (the tag without the `v`) before tagging a release. Each line
 starting with `- ` is one note; keep them short and written for players.
 
+## 4.0.0-beta.52
+- BBC Micro tape games (.uef and .csw, also zipped) now show up and start with the MAME core, which loads them with *TAPE and CHAIN"". Tapes load at the real speed.
+- BBC Micro .fsd discs (copy-protected originals) and .img discs, also zipped, start with the MAME core instead of saying they aren't compatible with b2. .ssd and .dsd discs still use b2.
+- BBC Micro and Electron games in MAME software list sets (short names such as magicmus.zip) are listed by their full names (Magic Mushrooms), as arcade games are. Names you've edited or scraped are kept.
+- The MAME core needs the BBC's system files (bbcb.zip, saa5050.zip and bbc_acorn8271.zip) in the bbcmicro roms folder.
+
 ## 4.0.0-beta.51
 - Neo Geo games with Geolith check for the BIOS (aes.zip or neogeo.zip) before starting. A BIOS next to your games or in the FTP storage's bios folder is copied or downloaded, and with only neogeo.zip the game runs as the arcade machine. If none can be found, it says which file to add instead of failing to start.
 

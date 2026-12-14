@@ -31,6 +31,10 @@ struct SystemEnvironmentData {
     std::string mStartPath;
     std::vector<std::string> mSearchExtensions;
     std::vector<std::pair<std::string, std::string>> mLaunchCommands;
+    // games247: commands for certain file types (a command's extensions attribute, such as
+    // extensions=".uef .csw" for tapes), used for those games instead of the default command.
+    // The extensions are lower case.
+    std::vector<std::pair<std::vector<std::string>, std::string>> mExtensionCommands;
     std::vector<PlatformIds::PlatformId> mPlatformIds;
 };
 

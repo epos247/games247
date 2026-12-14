@@ -51,6 +51,10 @@ public:
         return it == mParents.cend() ? std::string {} : it->second;
     }
 
+    // games247: the full name of a set in MAME's software lists for this system ("Magic
+    // Mushrooms" for magicmus on bbcmicro), from mamesoftware.xml. Empty if it isn't there.
+    std::string getSoftwareName(const std::string& system, const std::string& setName);
+
     const bool isBios(const std::string& biosName)
     {
         return std::find(mMameBioses.cbegin(), mMameBioses.cend(), biosName) != mMameBioses.cend();
@@ -69,6 +73,9 @@ private:
     std::unordered_map<std::string, std::string> mParents;
     std::vector<std::string> mMameBioses;
     std::vector<std::string> mMameDevices;
+    // games247: system -> set name -> full name, read on first use.
+    std::unordered_map<std::string, std::unordered_map<std::string, std::string>> mSoftwareNames;
+    bool mSoftwareNamesLoaded {false};
 };
 
 #endif // ES_CORE_MAMENAMES_H

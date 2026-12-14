@@ -40,7 +40,9 @@
 #include "utils/PlatformUtilAndroid.h"
 #endif
 
+#include <algorithm>
 #include <assert.h>
+#include <fstream>
 #include <regex>
 
 namespace
@@ -84,6 +86,92 @@ namespace
                                           Utils::FileSystem::getStem(romRaw));
         return argument;
     }
+
+    // games247: the lower case extensions of the files in a zip archive, from its central
+    // directory. Empty if it isn't a zip that can be read.
+    std::vector<std::string> zipEntryExtensions(const std::string& path)
+    {
+        std::vector<std::string> extensions;
+        std::ifstream file {Utils::FileSystem::getPreferredPath(path),
+                            std::ios::binary | std::ios::ate};
+        if (!file)
+            return extensions;
+        const std::streamoff size {file.tellg()};
+        // The end of central directory record is in the last 22 bytes plus up to 64 KB of
+        // comment.
+        const std::streamoff tail {std::min<std::streamoff>(size, 22 + 65535)};
+        std::string buffer(static_cast<size_t>(tail), '\0');
+        file.seekg(size - tail);
+        if (!file.read(&buffer[0], tail))
+            return extensions;
+        auto u16 = [](const std::string& b, size_t at) {
+            return static_cast<uint32_t>(static_cast<uint8_t>(b[at])) |
+                   static_cast<uint32_t>(static_cast<uint8_t>(b[at + 1])) << 8;
+        };
+        auto u32 = [&u16](const std::string& b, size_t at) {
+            return u16(b, at) | u16(b, at + 2) << 16;
+        };
+        size_t end {std::string::npos};
+        for (size_t at {buffer.size() >= 22 ? buffer.size() - 22 : 0}; at != std::string::npos;
+             --at) {
+            if (u32(buffer, at) == 0x06054b50) {
+                end = at;
+                break;
+            }
+            if (at == 0)
+                break;
+        }
+        if (end == std::string::npos || buffer.size() - end < 22)
+            return extensions;
+        const uint32_t entries {u16(buffer, end + 10)};
+        const uint32_t directorySize {u32(buffer, end + 12)};
+        const uint32_t directoryOffset {u32(buffer, end + 16)};
+        if (directorySize > 16 * 1024 * 1024 ||
+            static_cast<std::streamoff>(directoryOffset) + directorySize > size)
+            return extensions;
+        std::string directory(directorySize, '\0');
+        file.seekg(directoryOffset);
+        if (directorySize == 0 || !file.read(&directory[0], directorySize))
+            return extensions;
+        size_t at {0};
+        for (uint32_t i {0}; i < entries && at + 46 <= directory.size(); ++i) {
+            if (u32(directory, at) != 0x02014b50)
+                break;
+            const uint32_t nameLength {u16(directory, at + 28)};
+            const uint32_t extraLength {u16(directory, at + 30)};
+            const uint32_t commentLength {u16(directory, at + 32)};
+            if (at + 46 + nameLength > directory.size())
+                break;
+            const std::string name {directory.substr(at + 46, nameLength)};
+            const std::string extension {
+                Utils::String::toLower(Utils::FileSystem::getExtension(name))};
+            if (!extension.empty() && name.back() != '/')
+                extensions.emplace_back(extension);
+            at += 46 + nameLength + extraLength + commentLength;
+        }
+        return extensions;
+    }
+
+    // games247: the command for this game's file type, from the system's commands with an
+    // extensions attribute (such as tapes for a system whose default core only plays discs).
+    // A zip counts as the files in it. Empty when no such command fits.
+    std::string extensionCommand(const SystemEnvironmentData* envData, const std::string& path)
+    {
+        if (envData == nullptr || envData->mExtensionCommands.empty())
+            return "";
+        std::vector<std::string> extensions {
+            Utils::String::toLower(Utils::FileSystem::getExtension(path))};
+        if (extensions.front() == ".zip")
+            extensions = zipEntryExtensions(path);
+        for (const auto& command : envData->mExtensionCommands) {
+            for (const std::string& extension : extensions) {
+                if (std::find(command.first.cbegin(), command.first.cend(), extension) !=
+                    command.first.cend())
+                    return command.second;
+            }
+        }
+        return "";
+    }
 } // namespace
 
 FileData::FileData(FileType type,
@@ -112,7 +200,18 @@ FileData::FileData(FileType type,
         metadata.set("name", MameNames::getInstance().getCleanName(getCleanName()));
     }
     else {
-        if (metadata.getType() == FOLDER_METADATA && Utils::FileSystem::isHidden(mPath))
+        // games247: a game in a MAME software list set (magicmus.zip) gets its full name.
+        std::string softwareName;
+        if (metadata.getType() != FOLDER_METADATA)
+            softwareName = MameNames::getInstance().getSoftwareName(system->getName(),
+                                                                     getDisplayName());
+        if (!softwareName.empty()) {
+            static const bool stripInfo {
+                Settings::getInstance()->getBool("MAMENameStripExtraInfo")};
+            metadata.set("name", stripInfo ? Utils::String::removeParenthesis(softwareName) :
+                                             softwareName);
+        }
+        else if (metadata.getType() == FOLDER_METADATA && Utils::FileSystem::isHidden(mPath))
             metadata.set("name", Utils::FileSystem::getFileName(mPath));
         else
             metadata.set("name", getDisplayName());
@@ -1175,6 +1274,11 @@ void FileData::launchGame()
                           << gameSystem->getAlternativeEmulator() << "\""
                           << " as configured for system \"" << gameSystem->getName() << "\"";
         }
+    }
+    // games247: a command for this game's file type, such as tapes on a system whose default
+    // core only plays discs. Alternative emulators chosen for the game or system come first.
+    else if (!(command = extensionCommand(mEnvData, mPath)).empty()) {
+        LOG(LogInfo) << "Using the system's command for this file type: " << command;
     }
     else {
         if (!mEnvData->mLaunchCommands.front().second.empty()) {
