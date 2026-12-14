@@ -1038,39 +1038,89 @@ bool GuiLibretroPlayer::startSetDownload()
         return false;
     mSetsDownloaded = true;
 
-    // The sets are looked for in the game's own folder, locally and on the server.
+    // The sets are looked for in the game's own folder, then the bios and mame folders (a
+    // computer such as the BBC Micro needs MAME's set for the machine, bbcb.zip, which may be
+    // with the arcade sets), locally and on the server. They're put in the game's folder,
+    // which the command gives MAME as its ROM path.
     const std::string romFolder {Utils::FileSystem::getParent(mPendingRomPath)};
     const std::string folderName {Utils::FileSystem::getFileName(romFolder)};
-    const std::vector<std::string>* serverFiles {FtpStorage::getInstance().getFiles(folderName)};
-    if (serverFiles == nullptr)
-        return false;
     const std::string gameSet {
         Utils::String::toLower(Utils::FileSystem::getStem(mPendingRomPath))};
+    std::vector<std::string> folders {folderName};
+    for (const std::string other : {"bios", "mame"}) {
+        if (Utils::String::toLower(folderName) != other)
+            folders.emplace_back(other);
+    }
+    const std::vector<std::string> localFolders {
+        biosDirectory(), Utils::FileSystem::getParent(romFolder) + "/mame"};
 
     mSetFiles.clear();
     mSetURLs.clear();
     mSetPaths.clear();
+    std::vector<std::string> copied;
     for (const std::string& set : mCore->getMissingSets()) {
         const std::string name {Utils::String::toLower(set)};
         if (name == gameSet)
             continue;
-        for (const std::string& file : *serverFiles) {
+        auto isSetFile = [&name](const std::string& file) {
             const std::string lower {Utils::String::toLower(file)};
-            if (lower != name + ".zip" && lower != name + ".7z")
+            return lower == name + ".zip" || lower == name + ".7z";
+        };
+        // A copy on this computer first.
+        bool found {false};
+        for (const std::string& folder : localFolders) {
+            if (found || !Utils::FileSystem::isDirectory(folder))
                 continue;
-            const std::string localPath {romFolder + "/" + file};
-            if (!Utils::FileSystem::exists(localPath)) {
-                mSetFiles.emplace_back(file);
-                mSetURLs.emplace_back(FtpStorage::getInstance().getFileURL(folderName, file));
-                mSetPaths.emplace_back(localPath);
+            for (const std::string& path : Utils::FileSystem::getDirContent(folder)) {
+                const std::string file {Utils::FileSystem::getFileName(path)};
+                if (!isSetFile(file) || FtpStorage::getInstance().isRemoteGame(path))
+                    continue;
+                const std::string localPath {romFolder + "/" + file};
+                found = true;
+                // copyFile() returns true when it fails.
+                if (!Utils::FileSystem::exists(localPath) &&
+                    !Utils::FileSystem::copyFile(path, localPath, false))
+                    copied.emplace_back(file);
+                break;
             }
-            break;
+        }
+        for (const std::string& folder : folders) {
+            if (found)
+                break;
+            const std::vector<std::string>* serverFiles {
+                FtpStorage::getInstance().getFiles(folder)};
+            if (serverFiles == nullptr)
+                continue;
+            for (const std::string& path : *serverFiles) {
+                const std::string file {Utils::FileSystem::getFileName(path)};
+                if (!isSetFile(file))
+                    continue;
+                found = true;
+                const std::string localPath {romFolder + "/" + file};
+                if (!Utils::FileSystem::exists(localPath)) {
+                    mSetFiles.emplace_back(file);
+                    mSetURLs.emplace_back(FtpStorage::getInstance().getFileURL(folder, path));
+                    mSetPaths.emplace_back(localPath);
+                }
+                break;
+            }
         }
     }
+    if (!copied.empty()) {
+        LOG(LogInfo) << "GuiLibretroPlayer: copied "
+                     << Utils::String::vectorToDelimitedString(copied, ", ") << " to " << romFolder;
+    }
     if (mSetFiles.empty()) {
+        if (!copied.empty()) {
+            LOG(LogInfo) << "GuiLibretroPlayer: starting the game again with the copied sets";
+            startPending();
+            return true;
+        }
         LOG(LogInfo) << "GuiLibretroPlayer: the missing sets ("
                      << Utils::String::vectorToDelimitedString(mCore->getMissingSets(), ", ")
-                     << ") aren't in the FTP storage's " << folderName << " folder";
+                     << ") aren't in the FTP storage's "
+                     << Utils::String::vectorToDelimitedString(folders, ", ")
+                     << " folders or this computer's bios and mame folders";
         return false;
     }
     LOG(LogInfo) << "GuiLibretroPlayer: downloading "

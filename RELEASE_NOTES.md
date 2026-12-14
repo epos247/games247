@@ -7,6 +7,10 @@ description.
 Add a `## <version>` section (the tag without the `v`) before tagging a release. Each line
 starting with `- ` is one note; keep them short and written for players.
 
+## 4.0.0-beta.53
+- MAME core games that need another MAME set (such as bbcb.zip for BBC Micro games) now also find it in the bios and mame folders, on this computer or in the FTP storage, and copy or download it next to the game.
+- Games that were saved in the game list under their file name now show their full MAME name (Airwolf instead of airwolf). Names you've edited or scraped are kept.
+
 ## 4.0.0-beta.52
 - BBC Micro tape games (.uef and .csw, also zipped) now show up and start with the MAME core, which loads them with *TAPE and CHAIN"". Tapes load at the real speed.
 - BBC Micro .fsd discs (copy-protected originals) and .img discs, also zipped, start with the MAME core instead of saying they aren't compatible with b2. .ssd and .dsd discs still use b2.

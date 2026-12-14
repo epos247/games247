@@ -305,6 +305,13 @@ namespace GamelistFileParser
                     // Make sure a name gets set if one doesn't exist.
                     if (file->metadata.get("name").empty())
                         file->metadata.set("name", defaultName);
+                    // games247: a saved name that's just the file name (written before the
+                    // game had a better default, such as a MAME software list set's full name)
+                    // gives way to that default. Edited and scraped names are kept.
+                    else if (file->getType() == GAME &&
+                             file->metadata.get("name") == file->getDisplayName() &&
+                             defaultName != file->getDisplayName())
+                        file->metadata.set("name", defaultName);
 
                     file->metadata.resetChangedFlag();
                 }
