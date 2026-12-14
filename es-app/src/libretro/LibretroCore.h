@@ -282,6 +282,8 @@ private:
 
     std::string mCoreName;
     std::string mContentPath;
+    // The fresh copy of the core file this core was loaded from, if any (see load()).
+    std::string mLibraryCopy;
     // The file handed to the core: mContentPath, or a file unpacked from it when it's an
     // archive the core can't open itself.
     std::string mLoadPath;

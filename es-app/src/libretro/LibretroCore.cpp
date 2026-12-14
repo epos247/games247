@@ -24,6 +24,7 @@
 #include <cstring>
 #include <fstream>
 #include <regex>
+#include <set>
 #include <type_traits>
 
 #if defined(_WIN64)
@@ -38,6 +39,12 @@
 
 namespace
 {
+    // Cores that failed to load a game in this session. Some, such as MAME, keep state from
+    // the failed attempt that crashes the next one, so after a failure the core is loaded from
+    // a fresh copy of its file, which the system loads as a separate library.
+    std::set<std::string> sFailedCores;
+    int sCoreCopies {0};
+
     // Small wrappers so the loader works with .dll (Windows) and .dylib/.so (macOS, Linux).
     void* openLibrary(const std::string& path, std::string& error)
     {
@@ -166,8 +173,33 @@ bool LibretroCore::load(const std::string& corePath,
     mSystemDirectory = systemDirectory;
     mSaveDirectory = saveDirectory;
 
+    std::string libraryPath {corePath};
+    if (sFailedCores.count(corePath) != 0) {
+        const std::string copies {Utils::FileSystem::getAppDataDirectory() + "/tmp/core_copies"};
+        // Copies of earlier sessions, or of cores that have been closed since.
+        if (Utils::FileSystem::isDirectory(copies)) {
+            for (const std::string& old : Utils::FileSystem::getDirContent(copies))
+                Utils::FileSystem::removeFile(old);
+        }
+        Utils::FileSystem::createDirectory(copies);
+        const std::string copy {copies + "/" + Utils::FileSystem::getStem(corePath) + "_" +
+                                std::to_string(++sCoreCopies) +
+                                Utils::FileSystem::getExtension(corePath)};
+        // copyFile() returns true when it fails.
+        if (Utils::FileSystem::copyFile(corePath, copy, true)) {
+            LOG(LogWarning) << "LibretroCore: couldn't copy the core to " << copy
+                            << ", loading it again as it is";
+        }
+        else {
+            LOG(LogInfo) << "LibretroCore: the core failed to load a game earlier, so it's "
+                            "loaded from a fresh copy";
+            libraryPath = copy;
+            mLibraryCopy = copy;
+        }
+    }
+
     std::string openError;
-    mHandle = openLibrary(corePath, openError);
+    mHandle = openLibrary(libraryPath, openError);
     if (mHandle == nullptr) {
         error = "couldn't open core: " + openError;
         return false;
@@ -274,6 +306,7 @@ bool LibretroCore::load(const std::string& corePath,
 
     mLastMessage.clear();
     if (!mRetroLoadGame(&gameInfo)) {
+        sFailedCores.insert(corePath);
         error = mHardwareRenderRequested && !mHardwareRender ?
                     "core needs a kind of GPU rendering the built-in player doesn't support" :
                     "core couldn't load the game";
@@ -363,6 +396,11 @@ void LibretroCore::unload()
     if (mHandle != nullptr) {
         closeLibrary(mHandle);
         mHandle = nullptr;
+        // Fails while the system still has the copy loaded; the next copy cleans it up then.
+        if (!mLibraryCopy.empty()) {
+            Utils::FileSystem::removeFile(mLibraryCopy);
+            mLibraryCopy.clear();
+        }
         // The core may have put its own crash handler in place, which is gone now.
         if (Utils::Platform::installCrashLogger())
             LOG(LogWarning) << "LibretroCore: the core had replaced the crash logger";

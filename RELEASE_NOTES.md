@@ -7,6 +7,9 @@ description.
 Add a `## <version>` section (the tag without the `v`) before tagging a release. Each line
 starting with `- ` is one note; keep them short and written for players.
 
+## 4.0.0-beta.54
+- Fixed games247 crashing when a MAME core game starts after downloading the files it needs (such as bbcb.zip for BBC Micro games). A core that failed to load a game is now started again from a fresh copy.
+
 ## 4.0.0-beta.53
 - MAME core games that need another MAME set (such as bbcb.zip for BBC Micro games) now also find it in the bios and mame folders, on this computer or in the FTP storage, and copy or download it next to the game.
 - Games that were saved in the game list under their file name now show their full MAME name (Airwolf instead of airwolf). Names you've edited or scraped are kept.
