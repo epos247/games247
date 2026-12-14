@@ -79,6 +79,9 @@ jobs:
           for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath`) do set VSPATH=%%i
           call "%VSPATH%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
           call tools\Windows_dependencies_setup.bat || exit /b 1
+          rem The setup script stops without an error when a download fails (libsdl.org can't
+          rem always be reached), so check it got to the end before caching what it made.
+          for %%f in (libintl-8.lib libcurl-x64.lib glew32.lib FreeImage.lib SDL2.lib avcodec.lib) do if not exist %%f (echo %%f is missing, a dependency download failed & exit /b 1)
           call tools\Windows_dependencies_build.bat || exit /b 1
 
       # Save straight away, so a later failed step doesn't lose the slow dependency build.
