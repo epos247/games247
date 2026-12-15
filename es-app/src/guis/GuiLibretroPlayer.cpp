@@ -308,8 +308,12 @@ bool GuiLibretroPlayer::launch(const std::string& corePath,
         if (argument.rfind("bbc", 0) == 0 && argument.find("-flop1") != std::string::npos &&
             argument.find("-autoboot_command") == std::string::npos)
             player->mBootShiftFrames = 101;
-        if (argument.find("-analogue acornjoy") != std::string::npos)
+        if (argument.find("-analogue acornjoy") != std::string::npos) {
             player->mDpadAsStick = true;
+            // The core also steers analogue sticks with the light gun, which rests in the
+            // bottom right corner, so the joystick would be held there.
+            player->mCore->setOptionOverride("mame_lightgun_mode", "none");
+        }
     }
     player->mPendingCorePath = corePath;
     player->mPendingRomPath = romPath;
@@ -1666,6 +1670,12 @@ bool GuiLibretroPlayer::start(const std::string& corePath,
                 coreFile.find("yabasanshiro") != std::string::npos ||
                 coreFile.find("pcsx2") != std::string::npos ||
                 coreFile.find("xemu") != std::string::npos;
+    // MAME cores (mame_libretro, mame2003_plus_libretro and so on).
+    mUndoPixelDoubling = coreFile.rfind("mame", 0) == 0;
+    // The MAME core steers analogue sticks with the light gun too. Until it's aimed, it points
+    // at the middle of the screen instead of off it, which would push the stick to a corner.
+    if (coreFile.rfind("mame_", 0) == 0)
+        mLastGun = {0, 0, false};
     // Bars above and below the picture that come and go, for SNES cores.
     mLetterboxCrop = coreFile.rfind("snes9x", 0) == 0 || coreFile.rfind("bsnes", 0) == 0 ||
                      coreFile.rfind("mesen-s", 0) == 0;
@@ -2667,6 +2677,12 @@ void GuiLibretroPlayer::render(const glm::mat4& parentTrans)
             addGhosting(mCore->getFrameBGRA(), mCore->getFrameWidth(), mCore->getFrameHeight());
             mTexture->initFromPixels(mGhostFrame.data(), mCore->getFrameWidth(),
                                      mCore->getFrameHeight());
+        }
+        else if (mUndoPixelDoubling && !mHandheld && filterOn() &&
+                 mPixelDoubling.process(mCore->getFrameBGRA(), mCore->getFrameWidth(),
+                                        mCore->getFrameHeight())) {
+            mTexture->initFromPixels(mPixelDoubling.pixels().data(), mPixelDoubling.width(),
+                                     mPixelDoubling.height());
         }
         else {
             mTexture->initFromPixels(mCore->getFrameBGRA().data(), mCore->getFrameWidth(),

@@ -5,3 +5,7 @@
 # Light gun games aim where the screen is touched (or where the mouse is) and fire with the
 # touch (or the left mouse button). A touch off the picture, or the right mouse button, reloads.
 mame_lightgun_mode = "lightgun"
+
+# Games made for an upright monitor (Pac-Man, Galaga) are turned by the core itself. The
+# default asks the player to turn the picture, which it doesn't do, so they'd lie sideways.
+mame_rotation_mode = "internal"

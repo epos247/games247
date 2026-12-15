@@ -46,6 +46,7 @@
 #include "HttpReq.h"
 #include "components/TextComponent.h"
 #include "libretro/LibretroCore.h"
+#include "libretro/PixelDoubling.h"
 #include "resources/TextureResource.h"
 
 #include <SDL2/SDL.h>
@@ -270,6 +271,9 @@ private:
     std::vector<uint8_t> mGhostFrame;
     unsigned int mGhostWidth {0};
     unsigned int mGhostHeight {0};
+    // The MAME core repeats pixels for some machines, which the CRT filter handles badly.
+    PixelDoubling mPixelDoubling;
+    bool mUndoPixelDoubling {false};
 
     std::string mCloudSystem;
     std::thread mCloudThread;

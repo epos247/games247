@@ -7,6 +7,11 @@ description.
 Add a `## <version>` section (the tag without the `v`) before tagging a release. Each line
 starting with `- ` is one note; keep them short and written for players.
 
+## 4.0.0-beta.58
+- Fixed the joystick being held to the right in BBC Micro games on the MAME core. Other MAME games with an analogue stick should no longer be pulled to a corner either.
+- MAME core games made for an upright monitor, such as Breakout, are no longer shown lying on their side.
+- The CRT filter is a little softer on MAME core games whose pixels arrive doubled, such as BBC Micro games, so it looks closer to the other cores.
+
 ## 4.0.0-beta.57
 - BBC Micro games on the MAME core: the D-pad now works as the joystick, and the analogue stick counts as centred when it's near the middle, so the joystick no longer drifts.
 - BBC Micro games on the MAME core fill the screen without the cassette motor and caps/shift lock lights underneath.
