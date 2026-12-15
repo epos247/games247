@@ -308,6 +308,8 @@ bool GuiLibretroPlayer::launch(const std::string& corePath,
         if (argument.rfind("bbc", 0) == 0 && argument.find("-flop1") != std::string::npos &&
             argument.find("-autoboot_command") == std::string::npos)
             player->mBootShiftFrames = 101;
+        if (argument.find("-analogue acornjoy") != std::string::npos)
+            player->mDpadAsStick = true;
     }
     player->mPendingCorePath = corePath;
     player->mPendingRomPath = romPath;
@@ -1361,6 +1363,7 @@ GuiLibretroPlayer::GuiLibretroPlayer()
     , mTimeAccumulator {0.0}
     , mPreviousKeys(RETROK_LAST, false)
     , mBootShiftFrames {0}
+    , mDpadAsStick {false}
     , mCloseRequested {false}
 {
     // No menu music while a game is on screen.
@@ -1953,6 +1956,25 @@ void GuiLibretroPlayer::updateInput()
 
     mCore->padState[0] |=
         keyboardPadState([this](SDL_Scancode scancode) { return isScancodeDown(scancode); });
+
+    if (mDpadAsStick) {
+        for (size_t port {0}; port < mCore->analogState.size(); ++port) {
+            std::array<int16_t, 4>& stick {mCore->analogState[port]};
+            for (int16_t& axis : stick) {
+                if (std::abs(axis) < 8000)
+                    axis = 0;
+            }
+            const uint16_t pad {mCore->padState[port]};
+            if (pad & (1 << RETRO_DEVICE_ID_JOYPAD_LEFT))
+                stick[0] = -32767;
+            else if (pad & (1 << RETRO_DEVICE_ID_JOYPAD_RIGHT))
+                stick[0] = 32767;
+            if (pad & (1 << RETRO_DEVICE_ID_JOYPAD_UP))
+                stick[1] = -32767;
+            else if (pad & (1 << RETRO_DEVICE_ID_JOYPAD_DOWN))
+                stick[1] = 32767;
+        }
+    }
 
     updatePointerInput();
     updateMotionInput();

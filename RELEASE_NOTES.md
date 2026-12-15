@@ -7,6 +7,10 @@ description.
 Add a `## <version>` section (the tag without the `v`) before tagging a release. Each line
 starting with `- ` is one note; keep them short and written for players.
 
+## 4.0.0-beta.57
+- BBC Micro games on the MAME core: the D-pad now works as the joystick, and the analogue stick counts as centred when it's near the middle, so the joystick no longer drifts.
+- BBC Micro games on the MAME core fill the screen without the cassette motor and caps/shift lock lights underneath.
+
 ## 4.0.0-beta.56
 - Fixed games247 crashing as some copy-protected BBC Micro .fsd discs start on the MAME core (Arcadians, for one). The disc's unreadable tracks, which MAME can't load safely, are handed to it as blank tracks.
 

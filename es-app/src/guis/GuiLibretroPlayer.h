@@ -379,6 +379,10 @@ private:
     // starts (SHIFT+BREAK): SHIFT is held while this counts down from the second frame.
     // Typing *CAT instead can hang MAME on discs whose title holds control codes.
     int mBootShiftFrames;
+    // MAME's BBC Micro analogue joystick (-analogue acornjoy) only follows a stick, so the D-pad
+    // pushes the stick all the way, and a stick near its centre counts as centred, since the
+    // joystick doesn't spring back by itself.
+    bool mDpadAsStick;
 
     bool mCloseRequested;
 
