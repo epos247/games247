@@ -1618,6 +1618,15 @@ bool GuiLibretroPlayer::start(const std::string& corePath,
             mCore->setOptionOverride("geolith_system_type", type);
         }
     }
+    // GX4000 and CPC Plus cartridges only run on the Plus machine, which Caprice32 doesn't
+    // choose by itself.
+    if (Utils::String::toLower(Utils::FileSystem::getFileName(corePath)).rfind("cap32", 0) == 0 &&
+        hasExtension(romPath, {"cpr"})) {
+        LOG(LogInfo) << "GuiLibretroPlayer: the game is a cartridge, using the CPC 6128+";
+        mCore->setOptionOverride("cap32_model", "6128+");
+        // Plus games can draw out to the edges, where the crop for CPC games would cut them.
+        mCore->setOptionOverride("games247_crop_size", "");
+    }
     Utils::FileSystem::createDirectory(saveDirectory);
 
     mStatePath = saveDirectory + "/" + Utils::FileSystem::getStem(romPath) + ".state";

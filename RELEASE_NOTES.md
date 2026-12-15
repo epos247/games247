@@ -7,6 +7,9 @@ description.
 Add a `## <version>` section (the tag without the `v`) before tagging a release. Each line
 starting with `- ` is one note; keep them short and written for players.
 
+## 4.0.0-beta.59
+- Fixed Amstrad GX4000 cartridge games (.cpr, also zipped) not starting with Caprice32.
+
 ## 4.0.0-beta.58
 - Fixed the joystick being held to the right in BBC Micro games on the MAME core. Other MAME games with an analogue stick should no longer be pulled to a corner either.
 - MAME core games made for an upright monitor, such as Breakout, are no longer shown lying on their side.
