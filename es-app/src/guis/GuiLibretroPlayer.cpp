@@ -25,6 +25,7 @@
 #include "libretro/MegaCdBios.h"
 #include "libretro/SaturnBios.h"
 #include "libretro/NeoGeoBios.h"
+#include "libretro/FsdDisc.h"
 #include "libretro/SwitchFiles.h"
 #include "libretro/XboxBios.h"
 #include "libretro/CoreManager.h"
@@ -297,7 +298,11 @@ bool GuiLibretroPlayer::launch(const std::string& corePath,
 {
     GuiLibretroPlayer* player {new GuiLibretroPlayer()};
     player->mGame = game;
-    player->mCore->setContentArgument(contentArgument);
+    // BBC Micro .fsd discs go to MAME as a copy it can load safely (see FsdDisc.h).
+    player->mCore->setContentArgument(
+        Utils::String::toLower(contentArgument).rfind("bbc", 0) == 0 ?
+            FsdDisc::safeContentArgument(contentArgument) :
+            contentArgument);
     {
         const std::string argument {Utils::String::toLower(contentArgument)};
         if (argument.rfind("bbc", 0) == 0 && argument.find("-flop1") != std::string::npos &&

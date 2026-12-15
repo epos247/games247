@@ -7,6 +7,9 @@ description.
 Add a `## <version>` section (the tag without the `v`) before tagging a release. Each line
 starting with `- ` is one note; keep them short and written for players.
 
+## 4.0.0-beta.56
+- Fixed games247 crashing as some copy-protected BBC Micro .fsd discs start on the MAME core (Arcadians, for one). The disc's unreadable tracks, which MAME can't load safely, are handed to it as blank tracks.
+
 ## 4.0.0-beta.55
 - Fixed BBC Micro disc games on the MAME core freezing games247 after typing *CAT (Arcadians, for one). Discs now boot as on a real BBC, with SHIFT held as it starts, instead of *CAT and *EXEC !BOOT.
 
