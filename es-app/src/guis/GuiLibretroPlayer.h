@@ -375,6 +375,10 @@ private:
     std::array<bool, SDL_NUM_SCANCODES> mKeysHeld;
     std::array<bool, SDL_NUM_SCANCODES> mKeysLatched;
     std::vector<bool> mPreviousKeys;
+    // BBC Micro discs on the MAME core boot the way a real BBC does, with SHIFT held as it
+    // starts (SHIFT+BREAK): SHIFT is held while this counts down from the second frame.
+    // Typing *CAT instead can hang MAME on discs whose title holds control codes.
+    int mBootShiftFrames;
 
     bool mCloseRequested;
 

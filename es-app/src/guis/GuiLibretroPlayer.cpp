@@ -298,6 +298,12 @@ bool GuiLibretroPlayer::launch(const std::string& corePath,
     GuiLibretroPlayer* player {new GuiLibretroPlayer()};
     player->mGame = game;
     player->mCore->setContentArgument(contentArgument);
+    {
+        const std::string argument {Utils::String::toLower(contentArgument)};
+        if (argument.rfind("bbc", 0) == 0 && argument.find("-flop1") != std::string::npos &&
+            argument.find("-autoboot_command") == std::string::npos)
+            player->mBootShiftFrames = 101;
+    }
     player->mPendingCorePath = corePath;
     player->mPendingRomPath = romPath;
 
@@ -1349,6 +1355,7 @@ GuiLibretroPlayer::GuiLibretroPlayer()
     , mLastTime {0}
     , mTimeAccumulator {0.0}
     , mPreviousKeys(RETROK_LAST, false)
+    , mBootShiftFrames {0}
     , mCloseRequested {false}
 {
     // No menu music while a game is on screen.
@@ -1953,13 +1960,17 @@ void GuiLibretroPlayer::updateInput()
     // Send key presses and releases to cores that use a keyboard callback (computers).
     const uint16_t modifiers {currentKeyModifiers()};
     for (unsigned int key {1}; key < RETROK_LAST; ++key) {
-        const bool down {isScancodeDown(retrokToScancode(key))};
+        const bool down {isScancodeDown(retrokToScancode(key)) ||
+                         (key == RETROK_LSHIFT && mBootShiftFrames > 0 &&
+                          mBootShiftFrames <= 100)};
         if (down != mPreviousKeys[key]) {
             mPreviousKeys[key] = down;
             const uint32_t character {key < 128 ? key : 0};
             mCore->keyboardEvent(down, key, character, modifiers);
         }
     }
+    if (mBootShiftFrames > 0)
+        --mBootShiftFrames;
 }
 
 void GuiLibretroPlayer::updateMotionInput()
