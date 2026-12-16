@@ -7,6 +7,10 @@ description.
 Add a `## <version>` section (the tag without the `v`) before tagging a release. Each line
 starting with `- ` is one note; keep them short and written for players.
 
+## 4.0.0-beta.60
+- Amstrad GX4000: the second fire button now works, on B (also X and RB). A is the first fire button.
+- Amstrad GX4000: the border around the picture is now removed. Games that draw out to the edges are still shown in full.
+
 ## 4.0.0-beta.59
 - Fixed Amstrad GX4000 cartridge games (.cpr, also zipped) not starting with Caprice32.
 

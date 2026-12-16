@@ -46,6 +46,7 @@
 #include "HttpReq.h"
 #include "components/TextComponent.h"
 #include "libretro/LibretroCore.h"
+#include "libretro/BorderCrop.h"
 #include "libretro/PixelDoubling.h"
 #include "resources/TextureResource.h"
 
@@ -340,6 +341,9 @@ private:
     // Where the crop starts; -1 centres it ("WxH+X+Y" sets these).
     int mFixedCropX {-1};
     int mFixedCropY {-1};
+    // With games247_crop_follow = "enabled", it's only cropped where the game leaves the
+    // border empty, for machines whose games can draw out to the edges.
+    BorderCrop mBorderCrop;
     bool mBorderWhileLoading {false};
     // 0: cropped, 1: the whole frame.
     float mBorderAmount {0.0f};

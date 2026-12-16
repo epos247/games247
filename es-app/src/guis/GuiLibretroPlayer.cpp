@@ -1625,7 +1625,18 @@ bool GuiLibretroPlayer::start(const std::string& corePath,
         LOG(LogInfo) << "GuiLibretroPlayer: the game is a cartridge, using the CPC 6128+";
         mCore->setOptionOverride("cap32_model", "6128+");
         // Plus games can draw out to the edges, where the crop for CPC games would cut them.
-        mCore->setOptionOverride("games247_crop_size", "");
+        mCore->setOptionOverride("games247_crop_follow", "enabled");
+        // The GX4000's controller has two fire buttons and the console has no keyboard, so B
+        // and X are fire 2 rather than up and the keyboard controls. Not if the user has
+        // chosen something else for them.
+        const std::map<std::string, std::string> options {
+            LibretroCore::readOptionFiles(corePath)};
+        for (const auto& [key, cpcValue] : std::map<std::string, std::string> {
+                 {"games247_button_a", "up"}, {"games247_button_y", "next_controller"}}) {
+            const auto it = options.find(key);
+            if (it != options.cend() && it->second == cpcValue)
+                mCore->setOptionOverride(key, "b");
+        }
     }
     Utils::FileSystem::createDirectory(saveDirectory);
 
@@ -1703,6 +1714,12 @@ bool GuiLibretroPlayer::start(const std::string& corePath,
         mFixedCropY = cropY;
     }
     else {
+        mFixedCropWidth = 0;
+        mFixedCropHeight = 0;
+    }
+    if (mFixedCropWidth > 0 && mFixedCropHeight > 0 && mFixedCropX >= 0 && mFixedCropY >= 0 &&
+        mCore->getOption("games247_crop_follow") == "enabled") {
+        mBorderCrop.setScreen(mFixedCropWidth, mFixedCropHeight, mFixedCropX, mFixedCropY);
         mFixedCropWidth = 0;
         mFixedCropHeight = 0;
     }
@@ -2706,6 +2723,8 @@ void GuiLibretroPlayer::render(const glm::mat4& parentTrans)
             updateLetterboxCrop();
         if (mBorderWhileLoading)
             checkBorderBusy();
+        mBorderCrop.update(mCore->getFrameBGRA(), static_cast<int>(mCore->getFrameWidth()),
+                           static_cast<int>(mCore->getFrameHeight()));
     }
     if (mCore->getFrameWidth() > 0 && mCore->getFrameHeight() > 0)
         renderGame(trans);
@@ -2962,6 +2981,17 @@ void GuiLibretroPlayer::renderGame(const glm::mat4& trans)
         v0 = cropV0 * (1.0f - amount);
         v1 = cropV1 + (1.0f - cropV1) * amount;
         shownHeight = static_cast<float>(frameHeight) * (v1 - v0);
+        aspect *= (u1 - u0) / (v1 - v0);
+    }
+    if (mBorderCrop.isFor(frameWidth, frameHeight)) {
+        mBorderCrop.ease();
+        const float fw {static_cast<float>(frameWidth)};
+        const float fh {static_cast<float>(frameHeight)};
+        u0 = mBorderCrop.shown(BorderCrop::LEFT) / fw;
+        u1 = 1.0f - mBorderCrop.shown(BorderCrop::RIGHT) / fw;
+        v0 = mBorderCrop.shown(BorderCrop::TOP) / fh;
+        v1 = 1.0f - mBorderCrop.shown(BorderCrop::BOTTOM) / fh;
+        shownHeight = fh * (v1 - v0);
         aspect *= (u1 - u0) / (v1 - v0);
     }
     if (mAutoCrop && mCropFrameWidth == static_cast<int>(mCore->getFrameWidth()) &&
