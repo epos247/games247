@@ -7,6 +7,10 @@ description.
 Add a `## <version>` section (the tag without the `v`) before tagging a release. Each line
 starting with `- ` is one note; keep them short and written for players.
 
+## 4.0.0-beta.63
+- When a MAME game can't start because files are missing, the message now says which zip they belong in (for example gamecom.zip for Game.com games).
+- System files that MAME needs for computers and consoles, such as gamecom.zip, are now kept in the bios folder instead of with the games, so they don't show up in the games list. Put them in the bios folder on your FTP storage and they're downloaded when a game needs them.
+
 ## 4.0.0-beta.62
 - Atari 800, XL, XE and 5200, and Amstrad GX4000: the border crop now stays still. Before, the picture could keep zooming in and out while something moved through the border.
 

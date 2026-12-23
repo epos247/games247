@@ -314,6 +314,13 @@ bool LibretroCore::load(const std::string& corePath,
         // load another game"). Cores write for RetroArch, which is games247 here.
         if (!mLastMessage.empty())
             error = Utils::String::replace(mLastMessage, "RetroArch", "games247");
+        // MAME only logs which files it's missing: those of the game, or of the machine it
+        // runs on (gamecom.zip for a Game.com cartridge).
+        if (!mMissingSets.empty()) {
+            error = "MAME is missing files from ";
+            for (size_t i {0}; i < mMissingSets.size(); ++i)
+                error += (i == 0 ? "" : " or ") + mMissingSets[i] + ".zip";
+        }
         unload();
         return false;
     }

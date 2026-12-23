@@ -299,10 +299,10 @@ bool GuiLibretroPlayer::launch(const std::string& corePath,
     GuiLibretroPlayer* player {new GuiLibretroPlayer()};
     player->mGame = game;
     // BBC Micro .fsd discs go to MAME as a copy it can load safely (see FsdDisc.h).
-    player->mCore->setContentArgument(
+    player->mCore->setContentArgument(player->addBiosRomPath(
         Utils::String::toLower(contentArgument).rfind("bbc", 0) == 0 ?
             FsdDisc::safeContentArgument(contentArgument) :
-            contentArgument);
+            contentArgument));
     {
         const std::string argument {Utils::String::toLower(contentArgument)};
         if (argument.rfind("bbc", 0) == 0 && argument.find("-flop1") != std::string::npos &&
@@ -394,6 +394,21 @@ bool GuiLibretroPlayer::launch(const std::string& corePath,
     player->mShown = true;
     Utils::Platform::setGamePriority(true);
     return true;
+}
+
+std::string GuiLibretroPlayer::addBiosRomPath(const std::string& contentArgument)
+{
+    const std::string option {"-rompath \""};
+    const size_t start {contentArgument.find(option)};
+    if (start == std::string::npos)
+        return contentArgument;
+    const size_t end {contentArgument.find('"', start + option.size())};
+    if (end == std::string::npos)
+        return contentArgument;
+    mSetsInBiosFolder = true;
+    std::string argument {contentArgument};
+    argument.insert(end, ";" + Utils::FileSystem::getPreferredPath(biosDirectory()));
+    return argument;
 }
 
 std::string GuiLibretroPlayer::biosDirectory()
@@ -1057,9 +1072,11 @@ bool GuiLibretroPlayer::startSetDownload()
 
     // The sets are looked for in the game's own folder, then the bios and mame folders (a
     // computer such as the BBC Micro needs MAME's set for the machine, bbcb.zip, which may be
-    // with the arcade sets), locally and on the server. They're put in the game's folder,
-    // which the command gives MAME as its ROM path.
+    // with the arcade sets), locally and on the server. A computer's or console's set goes in
+    // the bios folder, where it isn't listed as a game (see addBiosRomPath()). An arcade
+    // game's go in its own folder, where MAME looks for them.
     const std::string romFolder {Utils::FileSystem::getParent(mPendingRomPath)};
+    const std::string setFolder {mSetsInBiosFolder ? biosDirectory() : romFolder};
     const std::string folderName {Utils::FileSystem::getFileName(romFolder)};
     const std::string gameSet {
         Utils::String::toLower(Utils::FileSystem::getStem(mPendingRomPath))};
@@ -1092,7 +1109,7 @@ bool GuiLibretroPlayer::startSetDownload()
                 const std::string file {Utils::FileSystem::getFileName(path)};
                 if (!isSetFile(file) || FtpStorage::getInstance().isRemoteGame(path))
                     continue;
-                const std::string localPath {romFolder + "/" + file};
+                const std::string localPath {setFolder + "/" + file};
                 found = true;
                 // copyFile() returns true when it fails.
                 if (!Utils::FileSystem::exists(localPath) &&
@@ -1113,7 +1130,7 @@ bool GuiLibretroPlayer::startSetDownload()
                 if (!isSetFile(file))
                     continue;
                 found = true;
-                const std::string localPath {romFolder + "/" + file};
+                const std::string localPath {setFolder + "/" + file};
                 if (!Utils::FileSystem::exists(localPath)) {
                     mSetFiles.emplace_back(file);
                     mSetURLs.emplace_back(FtpStorage::getInstance().getFileURL(folder, path));
@@ -1125,7 +1142,7 @@ bool GuiLibretroPlayer::startSetDownload()
     }
     if (!copied.empty()) {
         LOG(LogInfo) << "GuiLibretroPlayer: copied "
-                     << Utils::String::vectorToDelimitedString(copied, ", ") << " to " << romFolder;
+                     << Utils::String::vectorToDelimitedString(copied, ", ") << " to " << setFolder;
     }
     if (mSetFiles.empty()) {
         if (!copied.empty()) {

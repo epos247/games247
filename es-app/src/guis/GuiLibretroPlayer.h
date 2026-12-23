@@ -134,6 +134,11 @@ private:
 
     // The folder the cores look in for BIOS files.
     static std::string biosDirectory();
+    // Adds the bios folder to the ROM path of a MAME command line, for the machine's own
+    // files (gamecom.zip).
+    std::string addBiosRomPath(const std::string& contentArgument);
+    // MAME looks in the bios folder, so files it's missing are saved there.
+    bool mSetsInBiosFolder {false};
 
     // Steps before the core is loaded: the load choice and the system ROM (see the top of this
     // file). Each step either shows a panel and returns true, or is done; if the game can't
