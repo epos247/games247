@@ -943,8 +943,11 @@ void GuiScraperSearch::update(int deltaTime)
             // We always let the miximage generator thread complete.
             if (mMiximageGeneratorThread.joinable())
                 mMiximageGeneratorThread.join();
-            if (!mGeneratorFuture.get())
+            if (!mGeneratorFuture.get()) {
                 mScrapeResult.savedNewMedia = true;
+                // games247: share it through the FTP storage.
+                MediaCache::queueUpload(mLastSearch.game->getMiximagePath(), mReplacesMiximage);
+            }
             returnResult(mScrapeResult);
             mMiximageGenerator.reset();
         }
@@ -963,6 +966,7 @@ void GuiScraperSearch::update(int deltaTime)
                     (currentMiximage != "" &&
                      Settings::getInstance()->getBool("MiximageOverwrite"))) {
 
+                    mReplacesMiximage = !mLastSearch.useMediaCache || currentMiximage != "";
                     mMiximageGenerator =
                         std::make_unique<MiximageGenerator>(mLastSearch.game, mResultMessage);
 

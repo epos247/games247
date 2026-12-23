@@ -466,6 +466,9 @@ bool FtpStorage::fetchListing(const Account& account,
         if (Utils::FileSystem::getExtension(folder).size() > 1 &&
             Utils::FileSystem::getExtension(folder).size() <= 5)
             continue;
+        // Scraped media isn't a system (see MediaCache).
+        if (folder == "scraped_media")
+            continue;
         std::vector<std::string> files;
         std::string folderError;
         if (!listFolder(curl.handle, account, buildURL(account, {folder}, true), files,
@@ -842,18 +845,32 @@ namespace
     }
 } // namespace
 
+FtpStorage::Connection::Connection()
+    : mHandle {curl_easy_init()}
+{
+}
+
+FtpStorage::Connection::~Connection()
+{
+    if (mHandle != nullptr)
+        curl_easy_cleanup(static_cast<CURL*>(mHandle));
+}
+
 bool FtpStorage::download(const Account& account,
                           const std::string& url,
                           const std::string& localPath,
                           const std::function<bool(long long, long long)>& progress,
-                          std::string& error)
+                          std::string& error,
+                          Connection* connection)
 {
-    CurlHandle curl;
-    if (curl.handle == nullptr) {
+    Connection ownConnection;
+    CURL* handle {
+        static_cast<CURL*>((connection != nullptr ? *connection : ownConnection).mHandle)};
+    if (handle == nullptr) {
         error = "curl_easy_init failed";
         return false;
     }
-    return performDownload(curl.handle, account, url, localPath, progress, error);
+    return performDownload(handle, account, url, localPath, progress, error);
 }
 
 bool FtpStorage::fileInfo(const Account& account,
@@ -911,10 +928,13 @@ bool FtpStorage::upload(const Account& account,
                         const std::string& url,
                         std::string& error,
                         const std::function<bool(long long, long long)>& progress,
-                        const std::string& renameTo)
+                        const std::string& renameTo,
+                        Connection* connection)
 {
-    CurlHandle curl;
-    if (curl.handle == nullptr) {
+    Connection ownConnection;
+    CURL* handle {
+        static_cast<CURL*>((connection != nullptr ? *connection : ownConnection).mHandle)};
+    if (handle == nullptr) {
         error = "curl_easy_init failed";
         return false;
     }
@@ -925,14 +945,14 @@ bool FtpStorage::upload(const Account& account,
     if (!renameTo.empty()) {
         std::string folderURL;
         std::string uploadName;
-        splitFileURL(curl.handle, url, folderURL, uploadName);
+        splitFileURL(handle, url, folderURL, uploadName);
         commands = curl_slist_append(commands, ("*DELE " + renameTo).c_str());
         commands = curl_slist_append(commands, ("RNFR " + uploadName).c_str());
         commands = curl_slist_append(commands, ("RNTO " + renameTo).c_str());
     }
 
     const bool succeeded {
-        performUpload(curl.handle, account, localPath, url, error, progress, commands)};
+        performUpload(handle, account, localPath, url, error, progress, commands)};
     curl_slist_free_all(commands);
     if (!succeeded) {
         // Don't leave a part-uploaded file behind.

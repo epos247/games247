@@ -80,6 +80,19 @@ void GamelistView::onFileChanged(FileData* file, bool reloadGamelist)
     onDemandTextureLoad();
 }
 
+void GamelistView::showNewMedia()
+{
+    if (mPrimary->isScrolling())
+        return;
+    if (mTextList == nullptr) {
+        // The game's entry in the carousel or grid shows its media too.
+        onFileChanged(getCursor(), true);
+        return;
+    }
+    mLastUpdated = nullptr;
+    updateView(CursorState::CURSOR_STOPPED);
+}
+
 void GamelistView::onShow()
 {
     for (auto& animation : mLottieAnimComponents)

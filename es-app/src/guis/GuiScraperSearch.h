@@ -201,6 +201,7 @@ private:
 
     std::unique_ptr<MiximageGenerator> mMiximageGenerator;
     std::thread mMiximageGeneratorThread;
+    bool mReplacesMiximage {false};
     std::promise<bool> mGeneratorPromise;
     std::future<bool> mGeneratorFuture;
 

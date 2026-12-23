@@ -29,6 +29,9 @@ public:
     void preloadGamelist() { updateView(CursorState::CURSOR_STOPPED); }
     void launch(FileData* game) override { ViewController::getInstance()->triggerGameLaunch(game); }
 
+    // games247: shows media that was downloaded for the highlighted game.
+    void showNewMedia();
+
     void startViewVideos() override
     {
         for (auto& video : mVideoComponents)

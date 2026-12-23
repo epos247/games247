@@ -7,6 +7,12 @@ description.
 Add a `## <version>` section (the tag without the `v`) before tagging a release. Each line
 starting with `- ` is one note; keep them short and written for players.
 
+## 4.0.0-beta.64
+- Scraped media (covers, screenshots, videos, manuals and so on) is now shared through the FTP storage. What you scrape is uploaded in the background to a scraped_media folder on the FTP, and uploads that aren't finished when you quit carry on next time.
+- When you highlight a game that's missing media, it's downloaded from the FTP if it's there. The scraper also looks on the FTP first and only gets the media from the website if it's not there.
+- Scraping a single game from its metadata editor always uses the website and replaces the media on the FTP, so you can correct wrong media.
+- Main menu > FTP storage has a switch for this (Share scraped media, on by default), and can upload or download all media in one go.
+
 ## 4.0.0-beta.63
 - When a MAME game can't start because files are missing, the message now says which zip they belong in (for example gamecom.zip for Game.com games).
 - System files that MAME needs for computers and consoles, such as gamecom.zip, are now kept in the bios folder instead of with the games, so they don't show up in the games list. Put them in the bios folder on your FTP storage and they're downloaded when a game needs them.

@@ -111,6 +111,7 @@ void Settings::setDefaults()
     mStringMap["FTPPath"] = {"", ""};
     mBoolMap["FTPAllowSelfSigned"] = {false, false};
     mBoolMap["FTPCloudSaves"] = {true, true};
+    mBoolMap["FTPScrapedMedia"] = {true, true};
     mStringMap["ScraperUsernameScreenScraper"] = {"", ""};
     mStringMap["ScraperPasswordScreenScraper"] = {"", ""};
     mBoolMap["ScraperUseAccountScreenScraper"] = {true, true};

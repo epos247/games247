@@ -27,6 +27,9 @@ GuiScraperSingle::GuiScraperSingle(ScraperSearchParams& params,
     , mSearchParams {params}
     , mSavedMediaAndAborted {savedMediaAndAborted}
 {
+    // games247: this is also how media that's wrong is replaced, so always use the website.
+    mSearchParams.useMediaCache = false;
+
     addChild(&mBackground);
     addChild(&mGrid);
 

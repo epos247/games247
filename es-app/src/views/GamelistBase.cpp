@@ -16,6 +16,7 @@
 #include "CollectionSystemsManager.h"
 #include "FileFilterIndex.h"
 #include "FtpStorage.h"
+#include "MediaCache.h"
 #include "UIModeController.h"
 #include "MameNames.h"
 #include "components/TextComponent.h"
@@ -713,6 +714,9 @@ void GamelistBase::removeMedia(FileData* game)
 
     // Stop the video player, especially important on Windows as the file would otherwise be locked.
     stopViewVideos();
+
+    // games247: don't get it straight back from the FTP storage.
+    MediaCache::forget(game);
 
     // If there are no media files left in the directory after the deletion, then remove
     // the directory too. Remove any empty parent directories as well.

@@ -93,6 +93,21 @@ public:
     // were found, otherwise it holds the error.
     static bool testConnection(const Account& account, std::string& message);
 
+    // Keeps the connection open between transfers, so the server isn't logged in to for every
+    // file. For one thread at a time.
+    class Connection
+    {
+    public:
+        Connection();
+        ~Connection();
+        Connection(const Connection&) = delete;
+        Connection& operator=(const Connection&) = delete;
+
+    private:
+        friend class FtpStorage;
+        void* mHandle;
+    };
+
     // Downloads a file to a local path. progress is called now and then with the bytes so far
     // and the total (0 if unknown); returning false from it cancels the download. Runs on the
     // calling thread.
@@ -100,7 +115,8 @@ public:
                          const std::string& url,
                          const std::string& localPath,
                          const std::function<bool(long long, long long)>& progress,
-                         std::string& error);
+                         std::string& error,
+                         Connection* connection = nullptr);
 
     // A file on the server: whether it's there, its size and its modification time (seconds
     // since 1970, or -1 if the server doesn't say).
@@ -130,7 +146,8 @@ public:
                        const std::string& url,
                        std::string& error,
                        const std::function<bool(long long, long long)>& progress = nullptr,
-                       const std::string& renameTo = "");
+                       const std::string& renameTo = "",
+                       Connection* connection = nullptr);
 
     // Deletes a file on the server. Runs on the calling thread.
     static bool removeFile(const Account& account, const std::string& url, std::string& error);

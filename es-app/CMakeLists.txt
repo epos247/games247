@@ -39,6 +39,7 @@ set(ES_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiFtpDownloader.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiFtpRemover.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/CloudSaves.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/MediaCache.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/FtpStorage.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiLibretroPlayer.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/libretro/AmigaKickstart.h
@@ -120,6 +121,7 @@ set(ES_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiFtpDownloader.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiFtpRemover.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/CloudSaves.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/MediaCache.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/FtpStorage.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/guis/GuiLibretroPlayer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/libretro/AmigaKickstart.cpp

@@ -19,6 +19,7 @@
 #include "CollectionSystemsManager.h"
 #include "CloudSaves.h"
 #include "FtpStorage.h"
+#include "MediaCache.h"
 #include "InputManager.h"
 #include "Log.h"
 #include "MameNames.h"
@@ -1324,6 +1325,8 @@ int main(int argc, char* argv[])
     TextureResource::setExit();
     // games247: stop checking the FTP server before shutting down.
     FtpStorage::getInstance().stopBackgroundCheck();
+    // Uploads of scraped media that are left carry on next time.
+    MediaCache::shutdown();
     // Let the last game's cloud save finish uploading.
     CloudSaves::shutdown(30);
     CollectionSystemsManager::getInstance()->deinit(true);

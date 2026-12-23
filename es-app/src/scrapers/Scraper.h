@@ -12,6 +12,7 @@
 
 #include "AsyncHandle.h"
 #include "HttpReq.h"
+#include "MediaCache.h"
 #include "MetaData.h"
 #include "PlatformId.h"
 
@@ -40,10 +41,14 @@ struct ScraperSearchParams {
 
     std::string nameOverride;
     bool automaticMode;
+    // games247: get media from the FTP storage when it's there. Not when scraping a single
+    // game, as that's how the player replaces media that's wrong.
+    bool useMediaCache;
 
     ScraperSearchParams()
         : fileSize {0}
         , automaticMode {false}
+        , useMediaCache {true}
     {
     }
 };
@@ -211,6 +216,25 @@ private:
     std::string mExistingMediaFile;
     std::string mMediaType;
     bool mResizeFile;
+    bool* mSavedNewMediaPtr;
+};
+
+// games247: gets a media file from the FTP storage, or from the scraper website if it isn't
+// there or can't be downloaded.
+class CachedMediaHandle : public AsyncHandle
+{
+public:
+    CachedMediaHandle(const std::shared_ptr<MediaCache::Fetch>& fetch,
+                      const std::function<std::unique_ptr<MediaDownloadHandle>()>& fromWebsite,
+                      bool& savedNewMedia);
+    ~CachedMediaHandle();
+
+    void update() override;
+
+private:
+    std::shared_ptr<MediaCache::Fetch> mFetch;
+    std::function<std::unique_ptr<MediaDownloadHandle>()> mFromWebsite;
+    std::unique_ptr<MediaDownloadHandle> mDownload;
     bool* mSavedNewMediaPtr;
 };
 

@@ -334,6 +334,10 @@ MDResolveHandle::MDResolveHandle(const ScraperSearchResult& result,
             !Settings::getInstance()->getBool("ScraperOverwriteData"))
             continue;
 
+        // games247: whether the player wants other media than what's there already, on this
+        // computer and on the FTP storage.
+        const bool replaceCached {!search.useMediaCache || it->existingMediaFile != ""};
+
         // If the image is cached already as the thumbnail, then we don't need
         // to download it again, in this case just save it to disk and resize it.
         if (mResult.thumbnailImageUrl == it->fileURL && mResult.thumbnailImageData.size() > 0) {
@@ -402,13 +406,29 @@ MDResolveHandle::MDResolveHandle(const ScraperSearchResult& result,
             }
 
             mResult.savedNewMedia = true;
+            // games247: share it through the FTP storage.
+            MediaCache::queueUpload(filePath, replaceCached);
         }
         // If it's not cached, then initiate the download.
         else {
-            mFuncs.push_back(ResolvePair(downloadMediaAsync(it->fileURL, filePath,
-                                                            it->existingMediaFile, it->subDirectory,
-                                                            it->resizeFile, mResult.savedNewMedia),
-                                         [filePath] {}));
+            // games247: get it from the FTP storage if it's there, otherwise from the website
+            // and then share it through the FTP storage.
+            const auto fromWebsite = [this, file = *it, filePath] {
+                return downloadMediaAsync(file.fileURL, filePath, file.existingMediaFile,
+                                          file.subDirectory, file.resizeFile,
+                                          mResult.savedNewMedia);
+            };
+            const std::shared_ptr<MediaCache::Fetch> fetch {
+                replaceCached ? nullptr : MediaCache::fetch(search.game, it->subDirectory)};
+            std::unique_ptr<AsyncHandle> handle;
+            if (fetch != nullptr)
+                handle = std::make_unique<CachedMediaHandle>(fetch, fromWebsite,
+                                                             mResult.savedNewMedia);
+            else
+                handle = fromWebsite();
+            mFuncs.push_back(ResolvePair(std::move(handle), [filePath, replaceCached] {
+                MediaCache::queueUpload(filePath, replaceCached);
+            }));
         }
     }
 }
@@ -434,6 +454,42 @@ void MDResolveHandle::update()
     }
 
     if (mFuncs.empty())
+        setStatus(ASYNC_DONE);
+}
+
+CachedMediaHandle::CachedMediaHandle(
+    const std::shared_ptr<MediaCache::Fetch>& fetch,
+    const std::function<std::unique_ptr<MediaDownloadHandle>()>& fromWebsite,
+    bool& savedNewMedia)
+    : mFetch {fetch}
+    , mFromWebsite {fromWebsite}
+    , mSavedNewMediaPtr {&savedNewMedia}
+{
+}
+
+CachedMediaHandle::~CachedMediaHandle() { mFetch->cancel = true; }
+
+void CachedMediaHandle::update()
+{
+    if (mStatus != ASYNC_IN_PROGRESS)
+        return;
+
+    if (mDownload == nullptr) {
+        const MediaCache::FetchState state {mFetch->state};
+        if (state == MediaCache::FetchState::WAITING)
+            return;
+        if (state == MediaCache::FetchState::SAVED) {
+            *mSavedNewMediaPtr = true;
+            setStatus(ASYNC_DONE);
+            return;
+        }
+        mDownload = mFromWebsite();
+    }
+
+    const AsyncHandleStatus status {mDownload->status()};
+    if (status == ASYNC_ERROR)
+        setError(mDownload->getStatusString(), mDownload->getRetry());
+    else if (status == ASYNC_DONE)
         setStatus(ASYNC_DONE);
 }
 

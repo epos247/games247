@@ -21,6 +21,7 @@
 #include "FileFilterIndex.h"
 #include "FileSorts.h"
 #include "FtpStorage.h"
+#include "MediaCache.h"
 #include "GamelistFileParser.h"
 #include "Scripting.h"
 #include "SystemData.h"
@@ -1159,6 +1160,58 @@ void GuiMenu::openFtpStorageOptions()
             s->setNeedsSaving();
         }
     });
+
+    // Scraped media goes to a scraped_media folder on the server, and other computers get it
+    // from there (see MediaCache).
+    auto ftpScrapedMedia = std::make_shared<SwitchComponent>();
+    ftpScrapedMedia->setState(settings->getBool("FTPScrapedMedia"));
+    s->addWithLabel(_("SHARE SCRAPED MEDIA"), ftpScrapedMedia);
+    s->addSaveFunc([ftpScrapedMedia, s] {
+        if (Settings::getInstance()->getBool("FTPScrapedMedia") != ftpScrapedMedia->getState()) {
+            Settings::getInstance()->setBool("FTPScrapedMedia", ftpScrapedMedia->getState());
+            s->setNeedsSaving();
+        }
+    });
+
+    const auto addMediaRow = [this, s](const std::string& label, const std::string& question,
+                                       const std::string& started,
+                                       const std::function<void()>& start) {
+        ComponentListRow row;
+        row.addElement(std::make_shared<TextComponent>(label, Font::get(FONT_SIZE_MEDIUM),
+                                                       mMenuColorPrimary),
+                       true);
+        row.addElement(mMenu.makeArrow(), false);
+        row.makeAcceptInputHandler([this, question, started, start] {
+            const float width {mRenderer->getIsVerticalOrientation() ?
+                                   0.84f :
+                                   0.54f * (1.778f / mRenderer->getScreenAspectRatio())};
+            if (!MediaCache::isEnabled()) {
+                mWindow->pushGui(new GuiMsgBox(
+                    _("SWITCH ON FTP STORAGE AND SHARE SCRAPED MEDIA, AND CLOSE THIS MENU TO "
+                      "SAVE THE SETTINGS FIRST"),
+                    _("OK"), nullptr, "", nullptr, "", nullptr, "", nullptr, nullptr, true, true,
+                    width));
+                return;
+            }
+            Window* window {mWindow};
+            mWindow->pushGui(new GuiMsgBox(
+                question, _("YES"),
+                [window, started, start] {
+                    start();
+                    window->queueInfoPopup(started, 5000);
+                },
+                _("NO"), nullptr, "", nullptr, "", nullptr, nullptr, false, true, width));
+        });
+        s->addRow(row);
+    };
+    addMediaRow(_("UPLOAD ALL SCRAPED MEDIA"),
+                _("UPLOAD ALL MEDIA ON THIS COMPUTER THAT ISN'T ON THE FTP STORAGE YET?"),
+                _("UPLOADING SCRAPED MEDIA IN THE BACKGROUND"), [] { MediaCache::uploadAll(); });
+    addMediaRow(_("DOWNLOAD ALL SCRAPED MEDIA"),
+                _("DOWNLOAD ALL MEDIA FROM THE FTP STORAGE? THIS CAN TAKE A LOT OF DISK SPACE. "
+                  "WITHOUT IT, EACH GAME'S MEDIA IS DOWNLOADED WHEN YOU HIGHLIGHT THE GAME."),
+                _("DOWNLOADING SCRAPED MEDIA IN THE BACKGROUND"),
+                [] { MediaCache::downloadAll(); });
 
     auto currentAccount = [ftpHost, ftpUsername, ftpPassword, ftpPath, ftpSelfSigned] {
         FtpStorage::Account account;

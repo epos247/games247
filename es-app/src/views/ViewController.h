@@ -203,6 +203,11 @@ private:
     ViewTransitionAnimation mLastTransitionAnim;
 
     FileData* mGameToLaunch;
+    // games247: downloads media from the FTP storage for the highlighted game.
+    void updateScrapedMedia(int deltaTime);
+    FileData* mMediaGame {nullptr};
+    int mMediaGameTime {0};
+
     State mState;
 
     glm::mat4 mCamera;

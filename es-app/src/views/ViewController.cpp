@@ -17,6 +17,7 @@
 #include "CollectionSystemsManager.h"
 #include "FileFilterIndex.h"
 #include "FtpStorage.h"
+#include "MediaCache.h"
 #include "InputManager.h"
 #include "Log.h"
 #include "Scripting.h"
@@ -1312,11 +1313,48 @@ void ViewController::update(int deltaTime)
         }
     }
 
+    updateScrapedMedia(deltaTime);
+
     if (mGameToLaunch) {
         launch(mGameToLaunch);
         mWindow->setGameLaunched(mGameToLaunch);
         mGameToLaunch = nullptr;
     }
+}
+
+void ViewController::updateScrapedMedia(int deltaTime)
+{
+    // How long a game has to be highlighted before its media is downloaded.
+    constexpr int BROWSE_DELAY {300};
+
+    MediaCache::resumeUploads();
+    const std::string message {MediaCache::takeMessage()};
+    if (!message.empty())
+        mWindow->queueInfoPopup(message, 6000);
+
+    if (mWindow->getGuiStackSize() != 1 || mGameToLaunch != nullptr ||
+        mState.viewing != ViewMode::GAMELIST || isCameraMoving() || mCurrentView == nullptr) {
+        mMediaGame = nullptr;
+        mMediaGameTime = 0;
+        return;
+    }
+
+    FileData* game {getGamelistView(mState.getSystem())->getCursor()};
+    if (game != mMediaGame) {
+        mMediaGame = game;
+        mMediaGameTime = 0;
+        return;
+    }
+    if (game == nullptr || game->getType() != GAME)
+        return;
+    if (mMediaGameTime < BROWSE_DELAY) {
+        mMediaGameTime += deltaTime;
+        if (mMediaGameTime >= BROWSE_DELAY)
+            MediaCache::browse(game);
+        return;
+    }
+    if (MediaCache::takeArrived(game))
+        getGamelistView(mState.getSystem())->showNewMedia();
 }
 
 void ViewController::render(const glm::mat4& parentTrans)
