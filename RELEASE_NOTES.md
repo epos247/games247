@@ -7,6 +7,9 @@ description.
 Add a `## <version>` section (the tag without the `v`) before tagging a release. Each line
 starting with `- ` is one note; keep them short and written for players.
 
+## 4.0.0-beta.62
+- Atari 800, XL, XE and 5200, and Amstrad GX4000: the border crop now stays still. Before, the picture could keep zooming in and out while something moved through the border.
+
 ## 4.0.0-beta.61
 - Atari 800, XL, XE and 5200: the border around the picture is now removed. Games that draw into the border are still shown in full.
 

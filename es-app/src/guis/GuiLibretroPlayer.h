@@ -341,8 +341,9 @@ private:
     // Where the crop starts; -1 centres it ("WxH+X+Y" sets these).
     int mFixedCropX {-1};
     int mFixedCropY {-1};
-    // With games247_crop_follow = "enabled", it's only cropped where the game leaves the
-    // border empty, for machines whose games can draw out to the edges.
+    // With games247_crop_follow = "enabled", it opens where the game keeps a picture in the
+    // border, for machines whose games can draw out to the edges. "vertical" does that for
+    // the top and bottom only, always cropping the sides.
     BorderCrop mBorderCrop;
     bool mBorderWhileLoading {false};
     // 0: cropped, 1: the whole frame.

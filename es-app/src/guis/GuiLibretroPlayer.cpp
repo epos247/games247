@@ -1717,9 +1717,11 @@ bool GuiLibretroPlayer::start(const std::string& corePath,
         mFixedCropWidth = 0;
         mFixedCropHeight = 0;
     }
+    const std::string cropFollow {mCore->getOption("games247_crop_follow")};
     if (mFixedCropWidth > 0 && mFixedCropHeight > 0 && mFixedCropX >= 0 && mFixedCropY >= 0 &&
-        mCore->getOption("games247_crop_follow") == "enabled") {
-        mBorderCrop.setScreen(mFixedCropWidth, mFixedCropHeight, mFixedCropX, mFixedCropY);
+        (cropFollow == "enabled" || cropFollow == "vertical")) {
+        mBorderCrop.setScreen(mFixedCropWidth, mFixedCropHeight, mFixedCropX, mFixedCropY,
+                              cropFollow == "vertical");
         mFixedCropWidth = 0;
         mFixedCropHeight = 0;
     }

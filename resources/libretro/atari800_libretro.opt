@@ -3,9 +3,10 @@
 # name in <games247 folder>/cores/options/ - its values win over these.
 
 # Video: show just the Atari's normal 320x192 screen. The core always draws 24 lines of border
-# above and below it, and games247 crops them. Some games draw into the border, so it's only
-# cropped where the game leaves it empty. To keep the border, set games247_crop_size = "" in
-# your own option file.
+# above and below it, and games247 crops them, along with 8 pixels at each side. Some games have
+# a picture in the top or bottom border, so those open up when something stays there. For a crop
+# that never moves, set games247_crop_follow = "" in your own option file. To keep the border,
+# set games247_crop_size = "".
 atari800_resolution = "336x240"
 games247_crop_size = "320x192+8+24"
-games247_crop_follow = "enabled"
+games247_crop_follow = "vertical"
