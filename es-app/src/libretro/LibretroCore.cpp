@@ -1042,7 +1042,9 @@ bool LibretroCore::environment(unsigned int cmd, void* data)
             return true;
 
         default:
-            LOG(LogDebug) << "LibretroCore: unhandled environment command " << cmd;
+            // Some cores ask for the same thing every frame, so only log it once.
+            if (mUnhandledCommands.insert(cmd).second)
+                LOG(LogDebug) << "LibretroCore: unhandled environment command " << cmd;
             return false;
     }
 }

@@ -39,7 +39,7 @@
                 <size>0.44 0.2775</size>
             </text>
             <helpsystem name="help">
-                <fontSize>0.024</fontSize>
+                <fontSize>0.0195</fontSize>
             </helpsystem>
         </view>
     </variant>

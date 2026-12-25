@@ -75,6 +75,7 @@ jobs:
             mkdir -p /storage/roms/nes && cp /etc/hostname /storage/roms/nes/Test.nes
             Xvfb :5 -screen 0 720x720x24 >/dev/null 2>&1 &
             sleep 3; export DISPLAY=:5
+            chmod -x /bare/games247/games247
             timeout -s TERM 20 /bare/games247.sh --resolution 720 720
             pkill games247; sleep 2'
           cut -c1-1500 bare/games247/games247-output.txt | head -14

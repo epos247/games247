@@ -35,6 +35,9 @@ cd "$(dirname "$(readlink -f "$0")")/games247" || exit 1
 if [ -f /etc/profile ]; then . /etc/profile; fi
 if type set_kill >/dev/null 2>&1; then set_kill set "games247"; fi
 
+# Files copied over the network aren't marked as programs.
+chmod +x games247 es-pdf-convert 2>/dev/null
+
 # Use the device's own libraries where it has them, as its graphics drivers need those, and
 # the ones in the lib folder for the rest. The SD card may not support links, so /tmp it is.
 libs=/tmp/games247-lib

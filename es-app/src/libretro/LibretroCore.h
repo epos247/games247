@@ -22,6 +22,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -262,6 +263,7 @@ private:
     retro_pixel_format mPixelFormat;
     retro_keyboard_event_t mKeyboardCallback;
     bool mHardwareRenderRequested;
+    std::set<unsigned int> mUnhandledCommands;
     // The last message the core showed, which can say why it didn't load a game.
     std::string mLastMessage;
     bool mUsesAnalog {false};
