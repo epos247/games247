@@ -1,0 +1,43 @@
+<theme>
+    <variant name="all">
+        <view name="system">
+            <image name="sun">
+                <size>0.3000 0.30</size>
+            </image>
+        </view>
+        <view name="gamelist">
+            <image name="monitor">
+                <pos>0.5150 0.135</pos>
+                <size>0.47 0.3525</size>
+            </image>
+            <image name="screenBlack">
+                <pos>0.5479 0.1586</pos>
+                <size>0.4042 0.2912</size>
+            </image>
+            <video name="gameVideo">
+                <pos>0.7500 0.3042</pos>
+                <maxSize>0.4042 0.2912</maxSize>
+            </video>
+            <image name="infoPanel">
+                <pos>0.515 0.5125</pos>
+                <size>0.47 0.3975</size>
+            </image>
+            <text name="gameName">
+                <pos>0.53 0.5275</pos>
+            </text>
+            <datetime name="releaseYear">
+                <pos>0.53 0.5825</pos>
+            </datetime>
+            <text name="developer">
+                <pos>0.62 0.5825</pos>
+            </text>
+            <rating name="rating">
+                <pos>0.97 0.5975</pos>
+            </rating>
+            <text name="description">
+                <pos>0.53 0.6175</pos>
+                <size>0.44 0.2775</size>
+            </text>
+        </view>
+    </variant>
+</theme>

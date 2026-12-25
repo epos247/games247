@@ -7,7 +7,7 @@
 import sys
 
 layouts = {"16-9": (1.7778, 0.40), "16-10": (1.6, 0.42), "4-3": (1.3333, 0.44),
-           "21-9": (2.3333, 0.31)}
+           "21-9": (2.3333, 0.31), "1-1": (1.0, 0.47)}
 
 for name, (aspect, mw) in layouts.items():
     # The monitor bezel is 1000x750; its screen opening is x 7%-93%, y 6.7%-89.3%.

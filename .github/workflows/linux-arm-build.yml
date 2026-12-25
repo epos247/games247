@@ -1,0 +1,71 @@
+# games247 test build for ARM Linux handhelds such as the Anbernic RG CubeXX (experimental).
+#
+# Builds with OpenGL ES on GitHub's ARM machines, runs the menus and an NES core on a virtual
+# 720x720 screen, and packages the result for ROCKNIX's ports folder. Nothing is released.
+
+name: Linux ARM test build
+
+on:
+  push:
+    branches: [arm-linux]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-arm-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q build-essential cmake ccache gettext libharfbuzz-dev libicu-dev \
+            libsdl2-dev libavcodec-dev libavfilter-dev libavformat-dev libavutil-dev \
+            libfreeimage-dev libfreetype6-dev libgit2-dev libcurl4-openssl-dev libpugixml-dev \
+            libasound2-dev libbluetooth-dev libgles-dev libegl-dev libgl1-mesa-dev \
+            libpoppler-cpp-dev xvfb xdotool imagemagick unzip libgl1-mesa-dri libegl-mesa0 patchelf
+
+      - name: Compiler cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: linux-arm-${{ github.sha }}
+          restore-keys: linux-arm-
+
+      - name: Build
+        run: |
+          cmake -B . -S . -DCMAKE_BUILD_TYPE=Release -DGL=OFF -DGLES=ON -DAPPLICATION_UPDATER=OFF \
+            -DBUNDLED_CERTS=ON -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          make -j"$(nproc)"
+
+      - name: Package
+        run: bash tools/linux-arm/package.sh "$PWD/package"
+
+      - name: Run it on a virtual 720x720 screen
+        run: bash tools/linux-arm/smoke-test.sh "$PWD/package/games247" "$PWD/test-results"
+
+      - name: Upload the package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: games247-linux-arm
+          path: package/games247-linux-arm.tar.gz
+          if-no-files-found: ignore
+
+      - name: Upload the test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: test-results
+          if-no-files-found: ignore

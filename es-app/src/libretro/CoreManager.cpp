@@ -90,6 +90,8 @@ namespace CoreManager
         return base + "apple/osx/x86_64/latest/" + coreFileName(coreName) + ".zip";
 #elif defined(__linux__) && defined(__x86_64__)
         return base + "linux/x86_64/latest/" + coreFileName(coreName) + ".zip";
+#elif defined(__linux__) && defined(__aarch64__) && !defined(__ANDROID__)
+        return base + "linux/aarch64/latest/" + coreFileName(coreName) + ".zip";
 #else
         static_cast<void>(base);
         return "";
@@ -117,6 +119,14 @@ namespace CoreManager
                                    Utils::String::replace(directory, "/", "\\") + "\""};
         return Utils::Platform::runSystemCommand(Utils::String::stringToWideString(command),
                                                  true);
+#elif defined(__linux__) && !defined(__ANDROID__)
+        // GNU tar and BusyBox tar can't extract zip files, so use unzip for those, or bsdtar.
+        const std::string archive {Utils::FileSystem::getEscapedPath(archivePath)};
+        const std::string target {Utils::FileSystem::getEscapedPath(directory)};
+        const std::string unzip {"unzip -o -q " + archive + " -d " + target + " 2>/dev/null"};
+        const std::string bsdtar {"bsdtar -xf " + archive + " -C " + target + " 2>/dev/null"};
+        const std::string tar {"tar -xf " + archive + " -C " + target};
+        return Utils::Platform::runSystemCommand(unzip + " || " + bsdtar + " || " + tar, true);
 #else
         const std::string command {"/usr/bin/tar -xf " +
                                    Utils::FileSystem::getEscapedPath(archivePath) + " -C " +
