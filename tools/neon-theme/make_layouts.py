@@ -32,6 +32,9 @@ for name, (aspect, mw) in layouts.items():
         ("gamelist", "text", "description"): {"pos": f"0.53 {b + 0.105:.4f}",
                                               "size": f"0.44 {0.895 - (b + 0.105):.4f}"},
     }
+    if aspect == 1.0:
+        # The game list's button hints don't fit across a square screen at the normal size.
+        elements[("gamelist", "helpsystem", "help")] = {"fontSize": "0.024"}
     lines = ["<theme>", '    <variant name="all">']
     for view in ("system", "gamelist"):
         lines.append(f'        <view name="{view}">')

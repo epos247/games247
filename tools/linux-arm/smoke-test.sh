@@ -16,16 +16,22 @@ cat > "$home/.games247/settings/es_settings.xml" <<S
 <bool name="BackgroundMusic" value="false" />
 S
 curl -fsS -o "$home/core.zip" \
-    https://buildbot.libretro.com/nightly/linux/aarch64/latest/mesen_libretro.so.zip
+    https://buildbot.libretro.com/nightly/linux/aarch64/latest/fceumm_libretro.so.zip
 unzip -q "$home/core.zip" -d "$home/.games247/cores"
 
 export DISPLAY=:77 SDL_AUDIODRIVER=dummy LIBGL_ALWAYS_SOFTWARE=1 SDL_VIDEO_X11_FORCE_EGL=1
-export LD_LIBRARY_PATH=$app/lib
 Xvfb :77 -screen 0 720x720x24 >/dev/null 2>&1 &
 xvfb=$!
 sleep 2
-"$app/games247" --home "$home" --resolution 720 720 --debug > "$results/output.txt" 2>&1 &
-pid=$!
+# The start script always uses its own home folder, so give it this one's contents.
+rm -rf "$app/home"
+mv "$home" "$app/home"
+home=$app/home
+sed -i "s#value=\"[^\"]*/ROMs\"#value=\"$home/ROMs\"#" "$home/.games247/settings/es_settings.xml"
+"$app/../games247.sh" --resolution 720 720 &
+starter=$!
+for _ in $(seq 1 20); do pid=$(pgrep -x games247) && break; sleep 0.5; done
+: "${pid:=0}"
 
 failed=0
 look() {
@@ -48,6 +54,8 @@ green=$(convert "$results/3-playing.png" -gravity center -crop 40x40+0+0 +repage
 
 cp "$home/.games247/logs/es_log.txt" "$results/" 2>/dev/null
 grep -E "GL (vendor|renderer|version)|LibretroCore|Error" "$results/es_log.txt" | head -30
-kill $pid 2>/dev/null; wait $pid 2>/dev/null
+kill $pid 2>/dev/null; wait $starter 2>/dev/null
+cp "$app/games247-output.txt" "$results/output.txt"
+head -12 "$results/output.txt" | cut -c1-600; tail -1 "$results/output.txt"
 kill $xvfb
 exit $failed

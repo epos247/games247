@@ -62,6 +62,25 @@ jobs:
       - name: Run it on a virtual 720x720 screen
         run: bash tools/linux-arm/smoke-test.sh "$PWD/package/games247" "$PWD/test-results"
 
+      # A system with little more than SDL and graphics drivers, newer than the build machine, as
+      # on the handheld: shows whether the package brings everything else it needs.
+      - name: Start it on a bare, newer system
+        run: |
+          rm -rf bare && mkdir bare && tar -C bare -xzf package/games247-linux-arm.tar.gz
+          docker run --rm -v "$PWD/bare:/bare" -e SDL_VIDEODRIVER=x11 -e SDL_AUDIODRIVER=dummy \
+            -e SDL_VIDEO_X11_FORCE_EGL=1 debian:testing bash -c '
+            apt-get update -q >/dev/null
+            apt-get install -y -q --no-install-recommends libsdl2-2.0-0 libgles2 libegl1 \
+              libgl1-mesa-dri libegl-mesa0 xvfb procps >/dev/null 2>&1
+            mkdir -p /storage/roms/nes && cp /etc/hostname /storage/roms/nes/Test.nes
+            Xvfb :5 -screen 0 720x720x24 >/dev/null 2>&1 &
+            sleep 3; export DISPLAY=:5
+            timeout -s TERM 20 /bare/games247.sh --resolution 720 720
+            pkill games247; sleep 2'
+          cut -c1-1500 bare/games247/games247-output.txt | head -14
+          grep -E "GL version|startup time|rror" bare/games247/games247-output.txt
+          grep -q "startup time" bare/games247/games247-output.txt
+
       - name: Upload the package
         if: always()
         uses: actions/upload-artifact@v4
