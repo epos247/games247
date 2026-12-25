@@ -30,13 +30,13 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q build-essential cmake ccache gettext libharfbuzz-dev libicu-dev \
-            libsdl2-dev libavcodec-dev libavfilter-dev libavformat-dev libavutil-dev \
+            libsdl2-dev libswresample-dev libavcodec-dev libavfilter-dev libavformat-dev libavutil-dev \
             libfreeimage-dev libfreetype6-dev libgit2-dev libcurl4-openssl-dev libpugixml-dev \
             libasound2-dev libbluetooth-dev libgles-dev libegl-dev libgl1-mesa-dev \
             libpoppler-cpp-dev xvfb xdotool imagemagick unzip libgl1-mesa-dri libegl-mesa0 patchelf
 
       - name: Compiler cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: ~/.cache/ccache
           key: linux-arm-${{ github.sha }}
@@ -47,6 +47,14 @@ jobs:
           cmake -B . -S . -DCMAKE_BUILD_TYPE=Release -DGL=OFF -DGLES=ON -DAPPLICATION_UPDATER=OFF \
             -DBUNDLED_CERTS=ON -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           make -j"$(nproc)"
+
+      # Also after a failed build, so the next one only compiles what changed.
+      - name: Save the compiler cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/ccache
+          key: linux-arm-${{ github.sha }}
 
       - name: Package
         run: bash tools/linux-arm/package.sh "$PWD/package"
